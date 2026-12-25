@@ -1,0 +1,1099 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PRISMORA</title>
+<meta name="claude:search" content="PRISMORA, ein ruhiges Block-Puzzle auf einem 8x8-Feld. Man zieht Formen aufs Feld, räumt Reihen ab, sammelt Combos und Nova-Energie und nutzt Spezialblöcke. Mit Zielen, Erfolgen, Designs, Ton und Musik.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap">
+<style>
+/* ===== 1. FARBEN UND THEMES ===== */
+:root{--bg:#06121f;--fg:#f6f7ff;--leise:#c3c8e6;--akzent:#5ef2c0;--akzent2:#8ab4ff;--gold:#ffe08a;--glas:#ffffff12;--rand:#ffffff24;color-scheme:dark;
+  --s:min(440px,calc(100vw - 20px),max(232px,calc(100dvh - 345px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))))}
+body[data-theme-welt="1"]{--bg:#041a36;--akzent:#4fd6ff;--akzent2:#7af0e0}
+body[data-theme-welt="2"]{--bg:#2a1030;--akzent:#ffa066;--akzent2:#ff6f91}
+body[data-theme-welt="3"]{--bg:#332c59;--akzent:#ffc2e2;--akzent2:#b8e1ff}
+body[data-theme-welt="4"]{--bg:#0a0418;--akzent:#ff4fd8;--akzent2:#2ef2ff}
+body[data-theme-welt="5"]{--bg:#05070d;--akzent:#8f9bc4;--akzent2:#d8def5}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Outfit,system-ui,sans-serif;transition:background-color 1.4s;overflow-x:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:default;opacity:.35}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#himmel{z-index:0}
+#funken{z-index:30}
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+
+/* ===== 2. AUFBAU ===== */
+main{position:relative;z-index:1;width:var(--s);margin:0 auto;padding-block:6px 10px;display:flex;flex-direction:column;justify-content:center;min-height:100%;gap:7px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1,.logo{display:flex;align-items:center;gap:8px;margin:0;font-weight:700;font-size:clamp(1.15rem,5.8vw,1.55rem);letter-spacing:.18em}
+.wort{background:linear-gradient(100deg,#fff 20%,var(--akzent),var(--akzent2),#fff 85%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.prisma{width:1.3em;height:1.3em;flex:none;filter:drop-shadow(0 0 6px var(--akzent))}
+.logo{flex-direction:column;font-size:2rem;margin-bottom:14px}
+.logo .prisma{width:72px;height:72px;animation:schweben 5s ease-in-out infinite}
+@keyframes schweben{50%{transform:translateY(-6px)}}
+.icons{display:flex;gap:8px}
+.icons button{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;border:1px solid var(--rand);background:var(--glas);padding:0}
+.anzeige{display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:center;text-align:center;background:#0004;border:1px solid var(--rand);border-radius:18px;height:58px}
+.anzeige>div{min-width:0;position:relative}
+.anzeige span{display:block;font-size:.72rem;color:var(--leise)}
+.anzeige b{display:block;font-size:1.05rem;font-weight:600;font-variant-numeric:tabular-nums}
+.anzeige #punkte{font-size:1.9rem;font-weight:700;line-height:1.15;text-shadow:0 0 18px var(--akzent)}
+#neuRekord{position:absolute;top:-9px;right:4px;font-size:.62rem;font-style:normal;padding:1px 7px;border-radius:9px;background:var(--gold);color:#3a2600;animation:herein .5s}
+.puls{animation:puls .45s ease-out}
+@keyframes puls{40%{transform:scale(1.16)}}
+.leiste{display:flex;align-items:center;gap:10px;font-size:.75rem;color:var(--leise);height:18px}
+.energie{flex:1;height:6px;border-radius:9px;background:#ffffff1c;overflow:hidden}
+.energie i{display:block;height:100%;transform-origin:left;transform:scaleX(0);transition:transform .7s cubic-bezier(.2,.8,.2,1);background:linear-gradient(90deg,var(--akzent2),var(--akzent),#fff)}
+#combo{min-width:6.6em;text-align:center;padding:1px 8px;border-radius:9px;font-weight:500;font-variant-numeric:tabular-nums;transition:background .3s,color .3s}
+#combo.an{background:linear-gradient(90deg,#ffd36b,#ff8a7a);color:#2b0f00;box-shadow:0 0 14px #ffb36b}
+
+/* ===== 3. SPIELFELD ===== */
+#feld{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);gap:3px;width:var(--s);height:var(--s);padding:6px;border-radius:20px;border:1px solid #ffffff38;background:#04061299;box-shadow:0 10px 40px #0008,0 0 24px -6px var(--akzent);touch-action:none;transition:box-shadow 1.2s}
+.zelle{position:relative;min-width:0;min-height:0;padding:0;border:0;border-radius:22%;background:#ffffff0e}
+.zelle.geist{background:#ffffff4d;box-shadow:inset 0 0 0 2px #fff}
+.zelle.linie{filter:brightness(1.45);box-shadow:0 0 12px 1px #fff;z-index:1}
+.zelle.linie:not(.b){background:#ffffff33}
+.wackel{animation:wackel .3s}
+@keyframes wackel{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.auftakt .zelle{animation:auftakt .5s ease-out backwards;animation-delay:calc(var(--d)*28ms)}
+@keyframes auftakt{from{transform:scale(.4);opacity:0;background:#ffffff66}}
+
+/* ===== 4. KRISTALLBLÖCKE ===== */
+.b{--c1:#a78bff;--c2:#4326b8;--glut:#9b7bff;position:relative;overflow:hidden;border-radius:22%;border:1px solid #ffffff8c;
+  background:linear-gradient(155deg,var(--c1),var(--c2));box-shadow:inset 0 .18em .22em #fff8,inset 0 -.28em .3em #0006,0 0 6px -1px var(--glut)}
+.b::before{content:"";position:absolute;inset:15%;border-radius:18%;background:linear-gradient(135deg,#ffffff5c,#ffffff05 48%,#0002)}
+.b::after{content:"";position:absolute;left:14%;right:36%;top:8%;height:18%;border-radius:50%;background:linear-gradient(#fffc,#fff0)}
+.b i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:calc(var(--s)/22);line-height:1;color:#ffffffd9;text-shadow:0 1px 3px #0009;z-index:1}
+/* 1 Amethyst, 2 Rubin, 3 Bernstein, 4 Saphir, 5 Smaragd */
+.f2{--c1:#ff86b4;--c2:#b81752;--glut:#ff5c95}
+.f3{--c1:#ffcf5c;--c2:#d9600a;--glut:#ffa62b}
+.f4{--c1:#8fe6ff;--c2:#1a62d6;--glut:#4fc3ff}
+.f5{--c1:#8af5bd;--c2:#0a7d58;--glut:#35e6a0}
+body[data-skin="neon"] .b{background:#0b0720;border:2px solid var(--glut);box-shadow:inset 0 0 .55em var(--glut),0 0 9px var(--glut)}
+body[data-skin="neon"] .b::after{display:none}
+body[data-skin="bonbon"] .b,body[data-skin="bonbon"] .b::before{border-radius:50%}
+body[data-skin="juwel"] .b{border-radius:8%;background:conic-gradient(from 45deg,var(--c1),var(--c2),var(--c1),#fff,var(--c2),var(--c1))}
+body[data-skin="juwel"] .b::before{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:linear-gradient(135deg,#fffb,var(--c1) 45%,var(--c2))}
+.s-regen{background:conic-gradient(#ff5b5b,#ffe53b,#35d65a,#2bb8ff,#9b4dff,#ff5b5b)!important;--glut:#fff}
+.s-kristall{background:linear-gradient(135deg,#fff,#b7f4ff 35%,#d9a7ff 65%,#fff)!important;--glut:#e8faff}
+.s-blitz{background:linear-gradient(155deg,#fff27a,#ff8a00)!important;--glut:#ffe14d;animation:strahlen 1.6s ease-in-out infinite}
+.s-bombe{background:radial-gradient(circle,#ff5470,#3a0016 75%)!important;--glut:#ff3b6b;animation:strahlen 1.8s ease-in-out infinite}
+@keyframes strahlen{50%{filter:brightness(1.3)}}
+.landen{animation:landen .38s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes landen{0%{transform:scale(1.14);filter:brightness(1.9)}55%{transform:scale(.93)}}
+/* Abschied: eine Kopie des Blocks leuchtet auf und löst sich auf */
+.abschied{position:fixed!important;z-index:28;pointer-events:none;margin:0;animation:abschied .55s cubic-bezier(.3,0,.4,1) forwards}
+@keyframes abschied{25%{transform:scale(1.18);filter:brightness(2.4)}100%{transform:scale(0) rotate(45deg);opacity:0;filter:brightness(3)}}
+.strahl{position:fixed;z-index:27;pointer-events:none;border-radius:99px;background:linear-gradient(90deg,#fff0,#fff,#fff0);box-shadow:0 0 24px 6px var(--akzent);animation:strahl .6s ease-out forwards}
+.strahl.hoch{background:linear-gradient(#fff0,#fff,#fff0)}
+@keyframes strahl{0%{opacity:0}25%{opacity:.95}100%{opacity:0;filter:blur(8px)}}
+.impuls{position:fixed;z-index:26;pointer-events:none;width:30px;height:30px;margin:-15px;border-radius:50%;background:radial-gradient(#fffc,#fff0 70%);animation:impuls .45s ease-out forwards}
+@keyframes impuls{to{transform:scale(5);opacity:0}}
+
+/* ===== 5. FORMEN, TRESOR, KNÖPFE ===== */
+.unten{display:grid;grid-template-columns:repeat(3,1fr) .8fr;gap:7px;height:86px}
+.platz{position:relative;min-width:0;padding:0;display:grid;place-items:center;border-radius:18px;border:1px solid var(--rand);background:var(--glas);touch-action:none;transition:transform .2s cubic-bezier(.2,.9,.3,1.4),box-shadow .2s}
+.platz.aktiv{transform:translateY(-6px);box-shadow:0 8px 20px -4px var(--akzent);border-color:#fff}
+.platz.zieht>.form{opacity:.18}
+#tresor{border-style:dashed}
+#tresor small{position:absolute;bottom:4px;font-size:.68rem;color:var(--leise)}
+.form{display:grid;gap:2px;pointer-events:none}
+.form .b{width:var(--k);height:var(--k)}
+.form .b i{font-size:calc(var(--k)*.55)}
+.neu .b{animation:herein .42s cubic-bezier(.2,.9,.3,1.4) backwards}
+@keyframes herein{from{transform:scale(0)}}
+#zug{position:fixed;left:0;top:0;z-index:25;pointer-events:none;will-change:transform}
+#zug .form{gap:3px;animation:anheben .16s cubic-bezier(.2,.9,.3,1.3);filter:drop-shadow(0 12px 10px #0008) drop-shadow(0 0 10px var(--akzent))}
+@keyframes anheben{from{transform:scale(.45)}}
+.aktionen{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.knopf{min-height:46px;padding:8px 14px;border-radius:15px;border:1px solid var(--rand);background:var(--glas);font-weight:500;transition:transform .12s,background .2s}
+.knopf:active{transform:scale(.96)}
+.knopf.haupt{background:linear-gradient(100deg,var(--akzent),var(--akzent2));border-color:transparent;color:#081020;font-weight:600;font-size:1.08rem}
+#info{margin:0;text-align:center;font-size:.82rem;line-height:1.25;color:var(--leise);height:2.5em;overflow:hidden}
+
+/* ===== 6. MENÜS UND AUSRUFE ===== */
+.anzeige #punkte.lang{font-size:1.45rem}
+@media (max-width:380px){.anzeige b{font-size:.9rem}.anzeige #punkte{font-size:1.6rem}.anzeige #punkte.lang{font-size:1.2rem}}
+.flug{position:fixed;z-index:31;pointer-events:none;transform:translate(-50%,-50%);font-size:1.25rem;font-weight:700;color:#fff;text-shadow:0 0 10px var(--akzent),0 2px 6px #000d;white-space:nowrap;animation:flug .9s ease-out forwards}
+@keyframes flug{0%{opacity:0;transform:translate(-50%,-20%) scale(.6)}20%{opacity:1;transform:translate(-50%,-70%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-220%)}}
+.ruf small.plus{font-size:1.7rem;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+.credit{margin:16px 0 0!important;text-align:center;font-size:.72rem!important;font-weight:300;letter-spacing:.22em;text-transform:uppercase;opacity:.75}
+.credit b{font-weight:600;color:var(--fg)}
+.decke{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:14px;background:#02040caa;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:ein .3s}
+@keyframes ein{from{opacity:0}}
+.fenster{width:min(390px,100%);max-height:calc(100dvh - 40px);overflow:auto;overscroll-behavior:contain;padding:20px;border-radius:28px;background:linear-gradient(170deg,#ffffff1f,#ffffff08),var(--bg);border:1px solid var(--rand);box-shadow:0 30px 80px #000a;animation:hoch .38s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes hoch{from{transform:translateY(24px) scale(.95);opacity:0}}
+.fenster h2{margin:0 0 12px;font-size:1.35rem;font-weight:600;text-align:center}
+.fenster h3{margin:16px 0 6px;font-size:.95rem;font-weight:600;color:var(--akzent)}
+.fenster p{margin:6px 0;color:var(--leise);font-size:.9rem;line-height:1.4}
+.zeile{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:6px 14px;margin:5px 0;border-radius:14px;background:var(--glas);font-size:.92rem}
+.zeile small{display:block;color:var(--leise)}
+.zeile b{font-weight:600;white-space:nowrap}
+.zeile.fertig{background:#5ef2c02e}
+.wahl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wahl button.an{border:2px solid #fff;background:#ffffff2e}
+.farbprobe{display:inline-block;width:14px;height:14px;margin-right:8px;border-radius:50%;vertical-align:-2px}
+.stapel{display:flex;flex-direction:column;gap:9px}
+input[type=range]{width:55%;height:36px;accent-color:var(--akzent)}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--akzent)}
+.gross{display:block;text-align:center;font-size:3.4rem;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 0 24px var(--akzent)}
+.mitte{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+#rufe{position:fixed;left:0;right:0;top:32%;z-index:31;pointer-events:none;text-align:center}
+.ruf{position:absolute;left:8px;right:8px;font-size:clamp(1.9rem,9vw,2.9rem);font-weight:700;letter-spacing:.04em;text-shadow:0 0 18px var(--akzent),0 3px 14px #000c;animation:ruf 1.4s ease-out forwards}
+.ruf small{display:block;font-size:1rem;font-weight:500;letter-spacing:0}
+@keyframes ruf{0%{transform:scale(.6);opacity:0}18%{transform:scale(1.07);opacity:1}30%{transform:scale(1)}75%{opacity:1}100%{transform:translateY(-36px);opacity:0}}
+.welle{position:fixed;z-index:29;width:40px;height:40px;margin:-20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 24px var(--akzent),inset 0 0 24px var(--akzent2);pointer-events:none;animation:welle .9s ease-out forwards}
+@keyframes welle{to{transform:scale(18);opacity:0}}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translate(-50%,-160%);z-index:45;width:max-content;max-width:90vw;padding:9px 16px;border-radius:14px;background:#111a30;border:1px solid var(--gold);transition:transform .4s,opacity .4s;opacity:0;pointer-events:none;text-align:center;font-size:.88rem}
+#toast.an{transform:translate(-50%,0);opacity:1}
+@media (max-height:620px){#info{display:none}:root{--s:min(440px,calc(100vw - 20px),max(232px,calc(100dvh - 306px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))))}}
+/* Querformat: Feld links, Bedienung rechts */
+@media (max-height:620px) and (min-width:560px){
+  :root{--s:min(440px,calc(100dvh - 20px),calc(100vw - 300px))}
+  main{width:calc(var(--s) + 272px);display:grid;grid-template-columns:var(--s) 260px;grid-template-rows:repeat(5,max-content) 1fr;column-gap:12px;align-content:center}
+  #feld{grid-column:1;grid-row:1/7}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition:none!important}.ruf{animation-duration:1.4s!important}}
+</style>
+
+<canvas id="himmel" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="prisma" viewBox="0 0 48 48">
+  <path d="M24 3 6 38h36z" fill="#8ab4ff"/><path d="M24 3 6 38l18-10z" fill="#c9a6ff"/><path d="M24 3l18 35-18-10z" fill="#5ef2c0"/><path d="M6 38h36L24 28z" fill="#ff9ec4"/><path d="M24 3 6 38h36z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+</symbol></svg>
+<main>
+  <header>
+    <h1><svg class="prisma" aria-hidden="true"><use href="#prisma"/></svg><span class="wort">PRISMORA</span></h1>
+    <div class="icons">
+      <button id="mStumm" aria-label="Ton ein oder aus"></button>
+      <button id="mMenue" aria-label="Menü"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </header>
+  <div class="anzeige">
+    <div><span>Heute</span><b id="heute">0</b></div>
+    <div><span>Punkte</span><b id="punkte">0</b></div>
+    <div><span>Rekord</span><b id="rekord">0</b><em id="neuRekord" hidden>Neu</em></div>
+  </div>
+  <div class="leiste"><span>Nova</span><div class="energie" role="progressbar" aria-label="Nova-Energie" aria-valuemin="0" aria-valuemax="100"><i id="balken"></i></div><span id="combo">Combo 0</span></div>
+  <div id="feld"></div>
+  <div class="unten" id="unten"></div>
+  <div class="aktionen">
+    <button class="knopf" id="wuerfeln"></button>
+    <button class="knopf" id="zurueck"></button>
+  </div>
+  <p id="info" aria-live="polite"></p>
+</main>
+<canvas id="funken" aria-hidden="true"></canvas>
+<div id="rufe" aria-live="assertive"></div>
+<div id="toast" role="status"></div>
+<div id="zug" hidden></div>
+<div class="decke" id="decke" hidden><div class="fenster" id="fenster" role="dialog" aria-modal="true"></div></div>
+
+<script>
+"use strict";
+/* ===== A. SPIELDATEN ===== */
+// Jede Form ist eine Liste aus [Zeile, Spalte]
+const FORMEN = [
+  [[0,0]], [[0,0],[0,1]], [[0,0],[1,0]],
+  [[0,0],[0,1],[0,2]], [[0,0],[1,0],[2,0]],
+  [[0,0],[0,1],[0,2],[0,3]], [[0,0],[1,0],[2,0],[3,0]],
+  [[0,0],[0,1],[1,0],[1,1]],
+  [[0,0],[1,0],[1,1]], [[0,0],[0,1],[1,1]], [[0,0],[0,1],[1,0]], [[0,1],[1,0],[1,1]],
+  [[0,0],[0,1],[0,2],[1,1]], [[0,1],[1,0],[1,1],[1,2]],
+  [[0,0],[1,0],[2,0],[2,1]], [[0,1],[1,1],[2,0],[2,1]],
+  [[0,0],[0,1],[1,1],[1,2]], [[0,1],[0,2],[1,0],[1,1]],
+  [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]]
+];
+const WELTEN = [
+  {name:"Aurora",   art:"aurora",   farbe:"#bfffe6", nebel:["#0d8a6c","#3b3fb0"], ton:0},
+  {name:"Ocean",    art:"ocean",    farbe:"#bdeeff", nebel:["#0a5c9e","#0a8a8a"], ton:-2},
+  {name:"Sunset",   art:"sunset",   farbe:"#ffd9a8", nebel:["#c2455a","#e07b34"], ton:-4},
+  {name:"Dream",    art:"dream",    farbe:"#ffe3f4", nebel:["#c98ac4","#7fa8d9"], ton:3},
+  {name:"Neon",     art:"neon",     farbe:"#2ef2ff", nebel:["#8a0f7a","#0b5f86"], ton:-5},
+  {name:"Midnight", art:"midnight", farbe:"#dfe5ff", nebel:["#161d3a","#0e1326"], ton:-7}
+];
+const PARTIKELFARBE = ["#fff","#b9a0ff","#ff86b4","#ffc14d","#8fe6ff","#6ff0ad"];
+const ZEICHEN = ["","✦","♥","▲","❄","●"];
+const SPEZIAL = {regen:"🌈", kristall:"💎", blitz:"⚡", bombe:"💣"};
+const SKINS = [["kristall","Kristall",0],["neon","Neon",60],["bonbon","Bonbon",120],["juwel","Juwel",250]];
+// Erfolge: [id, Name, Beschreibung, Wert, Ziel]
+const ERFOLGE = [
+  ["start","Erster Funke","Räume deine erste Linie",s=>s.linien,1],
+  ["doppel","Doppelschlag","2 Linien mit einem Zug",s=>s.mehrfach,2],
+  ["vier","Supernova","4 Linien mit einem Zug",s=>s.mehrfach,4],
+  ["combo","Kettenreaktion","Erreiche Combo 4",s=>s.combo,4],
+  ["rein","Farbenrein","Räume eine einfarbige Linie",s=>s.rein,1],
+  ["leer","Tabula rasa","Leere das ganze Feld",s=>s.leer,1],
+  ["nova","Sternengeburt","Löse 3-mal Nova aus",s=>s.novas,3],
+  ["p1000","Kosmonaut","10’000 Punkte in einer Runde",s=>s.best,10000],
+  ["p5000","Galaxiemeister","50’000 Punkte in einer Runde",s=>s.best,50000],
+  ["linien","Sammler","200 Linien insgesamt",s=>s.linien,200]
+];
+const AUFGABEN = [
+  ["linien","Räume {n} Linien",[8,12,16]],
+  ["blocks","Setze {n} Blockfelder",[60,90,120]],
+  ["punkte","Erreiche {n} Punkte in einer Runde",[4000,7000,12000]],
+  ["combo","Erreiche Combo {n}",[3,3,4]],
+  ["novas","Löse {n}-mal Nova aus",[1,1,2]],
+  ["rein","Räume {n} einfarbige Linien",[1,2,3]]
+];
+
+/* ===== B. SPEICHERN ===== */
+const $ = id => document.getElementById(id);
+const lesen = (k, sonst) => { try { return JSON.parse(localStorage.getItem(k)) ?? sonst; } catch (e) { return sonst; } };
+const schreiben = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const datum = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate(); };
+const profil = Object.assign({best:Number(lesen("blocknova-rekord",0))||0, runden:0, linien:0, blocks:0, gesamt:0, combo:0, mehrfach:0, rein:0, leer:0, novas:0,
+  staub:0, erfolge:[], skin:"kristall", welt:-1, musik:.5, effekte:.6, ton:true, vibration:true, tag:null}, lesen("blocknova-profil",{}));
+if (profil.welt >= WELTEN.length) profil.welt = -1;
+let g;                 // die laufende Runde
+let wahl = null;       // ausgewählte Form: 0,1,2 oder "t" (Tresor)
+let zug = null;        // gerade gezogene Form
+
+function neuerTag() {
+  if (profil.tag && profil.tag.datum === datum()) {
+    // Aufgaben, die noch mit dem alten Punktesystem erstellt wurden, anheben
+    profil.tag.aufgaben.forEach(a => {
+      if (a.id === "punkte" && !a.fertig && a.ziel < 4000) { a.ziel = a.ziel <= 500 ? 4000 : a.ziel <= 800 ? 7000 : 12000; a.text = "Erreiche " + a.ziel + " Punkte in einer Runde"; }
+    });
+    return;
+  }
+  // Jeden Tag 3 Aufgaben, für alle gleich aus dem Datum berechnet
+  let n = [...datum()].reduce((a, c) => (a*31 + c.charCodeAt(0)) % 100003, 7);
+  const topf = [...AUFGABEN], liste = [];
+  for (let i = 0; i < 3; i++) {
+    n = (n*75 + 74) % 65537;
+    const [id, text, stufen] = topf.splice(n % topf.length, 1)[0];
+    liste.push({id, ziel:stufen[i], text:text.replace("{n}", stufen[i]), lohn:15 + i*10, stand:0, fertig:false});
+  }
+  profil.tag = {datum:datum(), rekord:0, aufgaben:liste};
+}
+function speichern() {
+  schreiben("blocknova-profil", profil);
+  schreiben("blocknova-rekord", profil.best);
+  schreiben("blocknova-runde", g);
+}
+
+/* ===== C. REGELN ===== */
+// Alle Punktwerte an einer Stelle: hier kannst du sie ändern
+const PUNKTE = {feld:10, linie:50, kreuz:200, reinfarbig:200, kristall:300, werkzeug:20, leer:2000, nova:1000, comboPlus:.5, comboMax:10};
+// 1 Linie 100, 2 Linien 300, 3 Linien 600, 4 Linien 1000, 5 Linien 1500
+const linienPunkte = n => PUNKTE.linie * n * (n + 1);
+// Combo 1 = ×1, Combo 2 = ×1.5, Combo 3 = ×2 ... höchstens ×5.5
+const comboFaktor = c => 1 + PUNKTE.comboPlus * (Math.min(Math.max(c, 1), PUNKTE.comboMax) - 1);
+const zahl = n => Math.round(n).toLocaleString("de-CH");
+const zufallInt = n => Math.floor(Math.random() * n);
+function neuesTeil() {
+  const w = Math.random();
+  if (w < .025) return {zellen:[[0,0]], farbe:3, art:"blitz"};
+  if (w < .05)  return {zellen:[[0,0]], farbe:2, art:"bombe"};
+  const zellen = FORMEN[zufallInt(FORMEN.length)];
+  const teil = {zellen, farbe:1 + zufallInt(5)};
+  if (Math.random() < .09) { teil.extra = Math.random() < .5 ? "regen" : "kristall"; teil.wo = zufallInt(zellen.length); }
+  return teil;
+}
+function dreiTeile() {
+  // Fairness: mindestens eine der drei neuen Formen passt, wenn irgendwie möglich
+  let drei;
+  for (let versuch = 0; versuch < 30; versuch++) {
+    drei = [neuesTeil(), neuesTeil(), neuesTeil()];
+    if (drei.some(passtIrgendwo)) break;
+  }
+  return drei;
+}
+const istWerkzeug = t => t.art === "blitz" || t.art === "bombe";
+function passt(teil, z, s) {
+  if (istWerkzeug(teil)) return z >= 0 && z < 8 && s >= 0 && s < 8;
+  return teil.zellen.every(([dz, ds]) => z+dz >= 0 && z+dz < 8 && s+ds >= 0 && s+ds < 8 && !g.feld[z+dz][s+ds]);
+}
+function passtIrgendwo(teil) {
+  for (let z = 0; z < 8; z++) for (let s = 0; s < 8; s++) if (passt(teil, z, s)) return true;
+  return false;
+}
+function volleLinien(feld) {
+  const linien = [];
+  for (let i = 0; i < 8; i++) {
+    const reihe = [], spalte = [];
+    for (let j = 0; j < 8; j++) { reihe.push([i,j]); spalte.push([j,i]); }
+    if (reihe.every(([z,s]) => feld[z][s])) linien.push(reihe);
+    if (spalte.every(([z,s]) => feld[z][s])) linien.push(spalte);
+  }
+  return linien;
+}
+function einfarbig(linie, feld) {
+  const farben = new Set(linie.map(([z,s]) => feld[z][s]).filter(c => c.art !== "regen").map(c => c.f));
+  return farben.size <= 1;
+}
+const teilAn = i => i === "t" ? g.tresor : g.tray[i];
+const stufe = () => profil.welt >= 0 ? profil.welt : Math.floor(g.linien / 4) % WELTEN.length;
+
+function neueRunde() {
+  if (g && !g.gezaehlt && g.zuege > 0) { profil.runden++; }
+  neuerTag();
+  g = {feld:Array.from({length:8}, () => Array(8).fill(null)), tray:[], tresor:null, punkte:0, combo:0, gnade:0, besteCombo:0,
+       energie:0, joker:1, sprung:1, linien:0, blocks:0, novas:0, doppelt:0, zuege:0, startBest:profil.best, gefeiert:false, vorher:null, aus:false, gezaehlt:false};
+  g.tray = dreiTeile();
+  wahl = null; anzeigePunkte = 0;
+  schliessen(); zeichnen(true);
+  sag("Zieh eine Form auf das Feld.");
+  auftakt();
+  speichern();
+}
+
+function setzen(z, s, platz = wahl) {
+  if (g.aus) return false;
+  if (platz === null) { sag("Wähle zuerst eine Form."); return false; }
+  const teil = teilAn(platz);
+  if (!teil || !passt(teil, z, s)) { sag("Dort passt die Form nicht."); wackeln(); ton("nein"); return false; }
+  merkeZelle = null;
+
+  // Stand merken für den Zeitsprung
+  g.vorher = null;
+  g.vorher = JSON.stringify(g);
+  g.zuege++;
+  const welt = stufe();
+  const gelegt = [], weg = new Map();   // weg: alle Felder, die verschwinden
+  const merken = (zz, ss) => { if (g.feld[zz][ss]) weg.set(zz*8+ss, g.feld[zz][ss]); };
+  let punkte = 0, linienZahl = 0, rein = 0, kreuz = false;
+
+  if (istWerkzeug(teil)) {
+    if (teil.art === "blitz") { for (let i = 0; i < 8; i++) merken(z, i); blitzZeigen(z); }
+    else for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (g.feld[z+a]?.[s+b] !== undefined) merken(z+a, s+b);
+    punkte += weg.size * PUNKTE.werkzeug;
+    ton(teil.art);
+  } else {
+    teil.zellen.forEach(([dz, ds], i) => {
+      g.feld[z+dz][s+ds] = {f:teil.farbe, art:teil.extra && teil.wo === i ? teil.extra : null};
+      gelegt.push((z+dz)*8 + s+ds);
+    });
+    punkte += teil.zellen.length * PUNKTE.feld;
+    g.blocks += teil.zellen.length; zaehle("blocks", teil.zellen.length);
+    ton("setzen", teil.farbe);
+    const linien = volleLinien(g.feld);
+    linienZahl = linien.length;
+    rein = linien.filter(l => einfarbig(l, g.feld)).length;
+    linien.forEach(l => l.forEach(([a,b]) => merken(a, b)));
+    // Kreuz: eine Reihe und eine Spalte im selben Zug
+    kreuz = linien.some(l => l[0][0] === l[7][0]) && linien.some(l => l[0][1] === l[7][1]);
+  }
+
+  // Kristalle geben Bonus
+  const kristalle = [...weg.values()].filter(c => c.art === "kristall").length;
+  punkte += kristalle * PUNKTE.kristall;
+
+  if (linienZahl) {
+    g.combo++; g.gnade = 3;
+    g.besteCombo = Math.max(g.besteCombo, g.combo);
+    punkte += Math.round(linienPunkte(linienZahl) * comboFaktor(g.combo)) + rein * PUNKTE.reinfarbig + (kreuz ? PUNKTE.kreuz : 0);
+    g.linien += linienZahl;
+    g.joker = Math.min(9, g.joker + linienZahl);
+    g.energie += linienZahl * 14 + Math.min(g.combo, 6) * 4;
+    zaehle("linien", linienZahl);
+    if (rein) zaehle("rein", rein);
+    profil.mehrfach = Math.max(profil.mehrfach, linienZahl);
+    profil.combo = Math.max(profil.combo, g.combo);
+    hoechstens("combo", g.combo);
+  } else if (g.combo && --g.gnade <= 0) g.combo = 0;
+
+  const orte = [...weg.keys()].map(k => [k, mitte(k), weg.get(k).f]);
+  abschied(orte.map(o => o[0]));
+  if (linienZahl) strahlen(volleLinien(g.feld));
+  weg.forEach((_, k) => g.feld[Math.floor(k/8)][k%8] = null);
+  let leergefegt = false;
+  if (weg.size && g.feld.every(r => r.every(c => !c))) { punkte += PUNKTE.leer; profil.leer++; leergefegt = true; }
+  if (g.doppelt > 0) { punkte *= 2; g.doppelt--; }
+  g.punkte += punkte;
+
+  // Form verbrauchen
+  if (platz === "t") g.tresor = null; else g.tray[platz] = null;
+  wahl = null;
+  const nachfuellen = g.tray.every(t => !t);
+  if (nachfuellen) g.tray = dreiTeile();
+
+  zeichnen(nachfuellen, gelegt);
+  orte.forEach(([, p, f], i) => setTimeout(() => zerplatzen(p, f), i * 14));
+  if (gelegt.length) einrasten(gelegt, teil.farbe);
+  vibrieren(linienZahl >= 2 ? [25,40,35] : linienZahl || istWerkzeug(teil) ? 22 : 8);
+  if (linienZahl) {
+    ton("linie", linienZahl, g.combo);
+    const titel = ["","Schön!","Doppelt!","Grossartig!","Prisma-Explosion!"][Math.min(linienZahl, 4)];
+    ruf(leergefegt ? "Leergefegt!" : titel, "+" + zahl(punkte), [g.combo > 1 && "Combo " + g.combo + " · ×" + comboFaktor(g.combo), kreuz && "Kreuz", rein && "Reinfarbig", leergefegt && "Feld leer"].filter(Boolean).join(" · "));
+    if (linienZahl >= 2) explosion(linienZahl);
+    if (g.combo >= 3) feuerwerk(g.combo);
+  } else if (leergefegt) ruf("Leergefegt!", "+" + zahl(punkte));
+  else if (kristalle) ruf("Kristall!", "+" + zahl(punkte));
+  if (gelegt.length && !linienZahl) flugZahl(gelegt, punkte);
+  else if (istWerkzeug(teil) && !kristalle && !leergefegt) flugZahl([z*8+s], punkte);
+  if (stufe() !== welt) setTimeout(() => toast("Neues Theme: " + WELTEN[stufe()].name), 700);
+  if (g.energie >= 100) { g.energie = 100; const runde = g; setTimeout(() => { if (g === runde) nova(); }, 550); }
+  nachZug();
+  return true;
+}
+
+function nova() {
+  if (g.energie < 100) return;
+  g.energie = 0; g.novas++; g.doppelt = 3; zaehle("novas", 1);
+  const belegt = [];
+  g.feld.forEach((r, z) => r.forEach((c, s) => { if (c) belegt.push([z*8+s, c.f]); }));
+  const orte = [];
+  for (let i = 0; i < 14 && belegt.length; i++) {
+    const [k, f] = belegt.splice(zufallInt(belegt.length), 1)[0];
+    orte.push([k, mitte(k), f]);
+    g.feld[Math.floor(k/8)][k%8] = null;
+  }
+  g.punkte += PUNKTE.nova; g.vorher = null;   // eine Nova kann man nicht zurückdrehen
+  abschied(orte.map(o => o[0]));
+  zeichnen(false);
+  vibrieren([30,50,60]);
+  orte.forEach(([, p, f]) => zerplatzen(p, f));
+  ruf("NOVA!", "+" + zahl(PUNKTE.nova), "die nächsten 3 Züge zählen doppelt");
+  explosion(5); ton("nova");
+  nachZug();
+}
+
+// Kann man noch irgendetwas tun?
+function geht() {
+  const rest = g.tray.filter(Boolean);
+  if (rest.some(passtIrgendwo)) return true;
+  if (g.tresor && passtIrgendwo(g.tresor)) return true;
+  return !g.tresor && rest.length === 1;   // parken holt drei neue Formen
+}
+function nachZug() {
+  if (g.punkte > profil.best) {
+    profil.best = g.punkte;
+    if (!g.gefeiert && g.startBest > 0) { g.gefeiert = true; setTimeout(() => { toast("Neuer Rekord: " + zahl(g.punkte)); feuerwerk(4); ton("rekord"); vibrieren([20,60,20]); }, 900); }
+  }
+  profil.tag.rekord = Math.max(profil.tag.rekord, g.punkte);
+  hoechstens("punkte", g.punkte);
+  pruefeErfolge();
+  g.aus = false;
+  if (!geht() && g.energie < 100) {   // eine volle Nova räumt zuerst noch auf
+    if (g.joker > 0) sag("Nichts passt mehr. Nimm einen Joker für neue Formen!");
+    else { g.aus = true; const runde = g; setTimeout(() => { if (g === runde && g.aus) gameOver(); }, 1100); }
+  } else if (g.combo) sag("Combo läuft: noch " + g.gnade + (g.gnade === 1 ? " Zug" : " Züge") + " bis zur nächsten Linie.");
+  else sag(g.doppelt ? "Doppelte Punkte: noch " + g.doppelt + " Züge." : "Fülle eine Reihe oder Spalte.");
+  anzeigen(); speichern();
+}
+
+function joker() {
+  if (g.aus || g.joker < 1) return;
+  g.joker--; g.vorher = null; wahl = null;
+  g.tray = dreiTeile();
+  ton("joker"); vibrieren(10); zeichnen(true); nachZug();
+}
+function zeitsprung() {
+  if (!g.vorher || g.sprung < 1) return;
+  const alt = JSON.parse(g.vorher);
+  // Zähler zurückrechnen, damit nichts doppelt zählt
+  zaehle("linien", alt.linien - g.linien); zaehle("blocks", alt.blocks - g.blocks);
+  const gefeiert = g.gefeiert;
+  g = Object.assign(alt, {sprung:alt.sprung - 1, vorher:null, gefeiert});
+  wahl = null; schliessen(); ton("zurueck"); zeichnen(true); sag("Zeitsprung: Dein letzter Zug ist zurückgenommen.");
+  speichern();
+}
+function parken(platz) {
+  if (g.aus || platz === "t") return;
+  const alt = g.tresor;
+  g.tresor = g.tray[platz]; g.tray[platz] = alt; g.vorher = null; wahl = null;
+  const nachfuellen = g.tray.every(t => !t);
+  if (nachfuellen) g.tray = dreiTeile();
+  ton("klick"); zeichnen(nachfuellen); nachZug();
+}
+
+// Zähler für Statistik und Tagesaufgaben
+function zaehle(id, n) {
+  if (id in profil) profil[id] = Math.max(0, profil[id] + n);
+  profil.tag.aufgaben.forEach(a => { if (a.id === id && !a.fertig) a.stand = Math.max(0, a.stand + n); });
+}
+function hoechstens(id, wert) {
+  profil.tag.aufgaben.forEach(a => { if (a.id === id && !a.fertig) a.stand = Math.max(a.stand, wert); });
+}
+function pruefeErfolge() {
+  profil.tag.aufgaben.forEach(a => {
+    if (!a.fertig && a.stand >= a.ziel) { a.fertig = true; profil.staub += a.lohn; toast("Tagesaufgabe geschafft: +" + a.lohn + " Sternenstaub"); }
+  });
+  ERFOLGE.forEach(([id, name,, wert, ziel]) => {
+    if (!profil.erfolge.includes(id) && wert(profil) >= ziel) { profil.erfolge.push(id); profil.staub += 20; toast("Erfolg: " + name + " · +20 Sternenstaub"); }
+  });
+}
+
+/* ===== D. ANZEIGE ===== */
+const feldEl = $("feld");
+let anzeigePunkte = 0, toastZeit;
+function sag(t) { $("info").textContent = t; }
+function blockKlasse(f, art) { return "b f" + f + (art ? " s-" + art : ""); }
+function zeichen(el, f, art) {
+  const i = document.createElement("i");
+  i.textContent = art ? SPEZIAL[art] : ZEICHEN[f];
+  el.appendChild(i);
+}
+function formBild(teil, groesse) {
+  const d = document.createElement("div");
+  d.className = "form";
+  const breit = Math.max(...teil.zellen.map(c => c[1])) + 1, hoch = Math.max(...teil.zellen.map(c => c[0])) + 1;
+  const k = groesse || Math.min(19, Math.floor(62 / Math.max(breit, hoch, 3)));
+  d.style.setProperty("--k", k + "px");
+  d.style.gridTemplateColumns = "repeat(" + breit + "," + k + "px)";
+  teil.zellen.forEach(([z, s], i) => {
+    const art = teil.art || (teil.wo === i ? teil.extra : null);
+    const b = document.createElement("div");
+    b.className = blockKlasse(teil.farbe, art);
+    b.style.gridArea = (z+1) + "/" + (s+1);
+    zeichen(b, teil.farbe, art);
+    d.appendChild(b);
+  });
+  return d;
+}
+function zeichneFeld(gelegt = []) {
+  [...feldEl.children].forEach((el, k) => {
+    const c = g.feld[Math.floor(k/8)][k%8];
+    el.className = "zelle" + (c ? " " + blockKlasse(c.f, c.art) : "") + (gelegt.includes(k) && c ? " landen" : "");
+    el.textContent = "";
+    if (c) zeichen(el, c.f, c.art);
+    el.setAttribute("aria-label", "Zeile " + (Math.floor(k/8)+1) + ", Spalte " + (k%8+1) + (c ? ", belegt" : ", frei"));
+  });
+}
+function zeichneFormen(neu) {
+  ["0","1","2","t"].forEach((id, n) => {
+    const el = $("unten").children[n], platz = id === "t" ? "t" : n, teil = teilAn(platz);
+    el.className = "platz" + (wahl === platz ? " aktiv" : "") + (neu && id !== "t" ? " neu" : "");
+    el.textContent = "";
+    if (teil) el.appendChild(formBild(teil));
+    if (id === "t") el.insertAdjacentHTML("beforeend", "<small>Tresor</small>");
+    el.style.opacity = teil && !passtIrgendwo(teil) ? .45 : 1;
+  });
+}
+function anzeigen() {
+  $("rekord").textContent = zahl(profil.best);
+  $("heute").textContent = zahl(profil.tag.rekord);
+  $("balken").style.transform = "scaleX(" + Math.min(1, g.energie/100) + ")";
+  $("balken").parentElement.setAttribute("aria-valuenow", Math.min(100, g.energie));
+  $("combo").textContent = "Combo " + g.combo;
+  $("combo").classList.toggle("an", g.combo > 1);
+  $("wuerfeln").innerHTML = '<svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9m0-5v5h5M4 13a8 8 0 0 0 14 4l2-2m0 5v-5h-5"/></svg> Joker ' + g.joker;
+  $("wuerfeln").disabled = g.joker < 1 || g.aus;
+  $("zurueck").innerHTML = '<svg class="ic" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-2"/></svg> Zurück ' + g.sprung;
+  $("neuRekord").hidden = !(g.startBest > 0 && g.punkte > g.startBest);
+  $("zurueck").disabled = !g.vorher || g.sprung < 1;
+  const w = stufe();
+  document.body.dataset.themeWelt = w;
+  document.body.dataset.skin = profil.skin;
+  zaehlen();
+}
+function zeichnen(neu, gelegt) { zeichneFeld(gelegt); zeichneFormen(neu); anzeigen(); }
+let zaehlt = false;
+function zaehlen() {   // Punkte zählen weich nach oben
+  if (zaehlt) return;
+  zaehlt = true;
+  const schritt = () => {
+    const diff = g.punkte - anzeigePunkte;
+    anzeigePunkte = Math.abs(diff) < 2 ? g.punkte : anzeigePunkte + Math.ceil(diff * .14);
+    $("punkte").textContent = zahl(anzeigePunkte);
+    $("punkte").classList.toggle("lang", g.punkte >= 100000);
+    if (anzeigePunkte !== g.punkte) requestAnimationFrame(schritt);
+    else { zaehlt = false; $("punkte").classList.remove("puls"); void $("punkte").offsetWidth; $("punkte").classList.add("puls"); }
+  };
+  schritt();
+}
+function flugZahl(zellen, p) {
+  if (!p) return;
+  const orte = zellen.map(mitte), x = orte.reduce((a, o) => a + o[0], 0)/orte.length, y = orte.reduce((a, o) => a + o[1], 0)/orte.length;
+  const d = effekt("flug", `left:${x}px;top:${y}px`, 900);
+  d.textContent = "+" + zahl(p);
+}
+function ruf(titel, text, zusatz) {
+  const d = document.createElement("div");
+  d.className = "ruf"; d.textContent = titel;
+  const k = document.createElement("small"); k.textContent = text; if (/^\+/.test(text)) k.className = "plus"; d.appendChild(k);
+  if (zusatz) { const e = document.createElement("small"); e.textContent = zusatz; d.appendChild(e); }
+  $("rufe").textContent = "";
+  $("rufe").appendChild(d);
+  setTimeout(() => d.remove(), 1500);
+}
+function toast(t) {
+  const el = $("toast");
+  el.textContent = t; el.classList.add("an");
+  clearTimeout(toastZeit);
+  toastZeit = setTimeout(() => el.classList.remove("an"), 2600);
+}
+function wackeln() { feldEl.classList.remove("wackel"); void feldEl.offsetWidth; feldEl.classList.add("wackel"); }
+
+/* Vorschau: zeigt, wo die Form landet und welche Linien verschwinden */
+function vorschauWeg() {
+  [...feldEl.children].forEach(el => el.classList.remove("geist","linie"));
+}
+function vorschau(teil, z, s) {
+  vorschauWeg();
+  if (!teil || !passt(teil, z, s)) return;
+  const zellen = teil.zellen.map(([a,b]) => [z+a, s+b]).filter(([a,b]) => a >= 0 && a < 8 && b >= 0 && b < 8);
+  const el = (a,b) => feldEl.children[a*8+b];
+  zellen.forEach(([a,b]) => el(a,b).classList.add("geist"));
+  if (teil.art === "blitz") for (let i = 0; i < 8; i++) el(z,i).classList.add("linie");
+  else if (teil.art === "bombe") { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (g.feld[z+a]?.[s+b] !== undefined) el(z+a,s+b).classList.add("linie"); }
+  else {
+    const probe = g.feld.map(r => r.slice());
+    zellen.forEach(([a,b]) => probe[a][b] = {f:teil.farbe});
+    volleLinien(probe).forEach(l => l.forEach(([a,b]) => el(a,b).classList.add("linie")));
+  }
+}
+
+/* ===== E. EFFEKTE UND HINTERGRÜNDE ===== */
+const ruhig = matchMedia("(prefers-reduced-motion: reduce)");
+const himmel = $("himmel"), funken = $("funken"), hx = himmel.getContext("2d"), fx = funken.getContext("2d");
+let B = 0, H = 0, teilchen = [], sterne = [];
+function groesse() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  B = innerWidth; H = innerHeight;
+  [himmel, funken].forEach(c => { c.width = B*d; c.height = H*d; c.getContext("2d").setTransform(d,0,0,d,0,0); });
+  sterne = Array.from({length:Math.min(70, Math.floor(B*H/11000))}, () => ({x:Math.random()*B, y:Math.random()*H, r:.6+Math.random()*1.6, v:.08+Math.random()*.3, p:Math.random()*7}));
+  letztesBild = 0;
+}
+addEventListener("resize", () => { abbrechen(); groesse(); });
+function mitte(k) { const r = feldEl.children[k].getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; }
+function funke(x, y, farbe, form, tempo) {
+  if (teilchen.length > 320) return;
+  const w = Math.random()*7, v = (.3 + Math.random()) * tempo;
+  teilchen.push({x, y, vx:Math.cos(w)*v, vy:Math.sin(w)*v - 1, leben:1, farbe, form, r:2 + Math.random()*4, dreh:Math.random()*7});
+}
+// Jede Blockart zerplatzt anders: Sterne, Herzen, Glut, Eissplitter, Tropfen
+function zerplatzen([x, y], f) {
+  for (let i = 0; i < (ruhig.matches ? 1 : 6); i++) funke(x, y, PARTIKELFARBE[f], f, 3.2);
+}
+function effekt(klasse, stil, ms) {
+  const d = document.createElement("div");
+  d.className = klasse; d.style.cssText = stil;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), ms);
+  return d;
+}
+// Einrasten: Lichtimpuls und ein paar kleine Funken
+function einrasten(zellen, f) {
+  if (ruhig.matches) return;
+  const orte = zellen.map(mitte), x = orte.reduce((a, o) => a + o[0], 0)/orte.length, y = orte.reduce((a, o) => a + o[1], 0)/orte.length;
+  effekt("impuls", `left:${x}px;top:${y}px`, 460);
+  orte.forEach(([a, b]) => { funke(a, b, PARTIKELFARBE[f], 0, 1.6); });
+}
+// Kopien der entfernten Blöcke lösen sich nacheinander auf
+function abschied(zellen) {
+  if (ruhig.matches) return;
+  zellen.forEach((k, i) => {
+    const el = feldEl.children[k], r = el.getBoundingClientRect(), kopie = el.cloneNode(true);
+    kopie.className = el.className.replace("landen", "") + " abschied";
+    if (!el.classList.contains("b")) return;
+    kopie.removeAttribute("aria-label"); kopie.tabIndex = -1;
+    kopie.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;animation-delay:${i*16}ms`;
+    document.body.appendChild(kopie);
+    setTimeout(() => kopie.remove(), 600 + i*16);
+  });
+}
+function strahlen(linien) {
+  if (ruhig.matches) return;
+  linien.forEach(l => {
+    const a = feldEl.children[l[0][0]*8 + l[0][1]].getBoundingClientRect(), e = feldEl.children[l[7][0]*8 + l[7][1]].getBoundingClientRect();
+    const quer = l[0][0] === l[7][0], dick = a.width*.5;
+    effekt("strahl" + (quer ? "" : " hoch"), quer
+      ? `left:${a.left}px;top:${a.top + a.height/2 - dick/2}px;width:${e.right - a.left}px;height:${dick}px`
+      : `top:${a.top}px;left:${a.left + a.width/2 - dick/2}px;height:${e.bottom - a.top}px;width:${dick}px`, 620);
+  });
+}
+function explosion(staerke) {
+  const r = feldEl.getBoundingClientRect(), x = r.left + r.width/2, y = r.top + r.height/2;
+  wackeln();
+  if (ruhig.matches) return;
+  for (let i = 0; i < Math.min(staerke, 4); i++) setTimeout(() => effekt("welle", `left:${x}px;top:${y}px`, 900), i*140);
+  for (let i = 0; i < staerke*24; i++) funke(x, y, "hsl(" + Math.random()*360 + ",95%,75%)", 1 + i % 5, 8);
+}
+function feuerwerk(n) {
+  if (ruhig.matches) return;
+  for (let i = 0; i < Math.min(n, 6); i++) setTimeout(() => {
+    const x = B*(.1 + Math.random()*.8), y = H*(.1 + Math.random()*.5), farbe = "hsl(" + Math.random()*360 + ",95%,72%)";
+    for (let j = 0; j < 18; j++) funke(x, y, farbe, 0, 4);
+  }, i*150);
+}
+function vibrieren(muster) { if (profil.vibration && navigator.vibrate) try { navigator.vibrate(muster); } catch (e) {} }
+function auftakt() {
+  feldEl.classList.remove("auftakt"); void feldEl.offsetWidth; feldEl.classList.add("auftakt");
+  clearTimeout(auftakt.uhr);
+  auftakt.uhr = setTimeout(() => feldEl.classList.remove("auftakt"), 1000);
+}
+function blitzZeigen(z) {
+  const [, y] = mitte(z*8), r = feldEl.getBoundingClientRect();
+  for (let i = 0; i < 60; i++) funke(r.left + i/60*r.width, y + (Math.random()-.5)*14, i % 2 ? "#fff" : "#ffe14d", 3, 3);
+}
+function malForm(c, form, r) {
+  c.beginPath();
+  if (form === 1) for (let i = 0; i < 8; i++) { const l = i % 2 ? r*.4 : r*1.4, w = i*Math.PI/4; c.lineTo(Math.cos(w)*l, Math.sin(w)*l); }
+  else if (form === 2) { c.moveTo(0, r); c.bezierCurveTo(-2*r, -r*.3, -r*.5, -r*1.5, 0, -r*.4); c.bezierCurveTo(r*.5, -r*1.5, 2*r, -r*.3, 0, r); }
+  else if (form === 3) { c.moveTo(0, -r*1.3); c.lineTo(r, r); c.lineTo(-r, r); }
+  else if (form === 4) { c.moveTo(0, -r*1.8); c.lineTo(r*.5, 0); c.lineTo(0, r*1.8); c.lineTo(-r*.5, 0); }
+  else c.arc(0, 0, r, 0, 7);
+  c.fill();
+}
+let zuletzt = 0, letztesBild = 0;
+function hintergrund(t) {
+  const w = WELTEN[g ? stufe() : 0], zeit = ruhig.matches ? 0 : t/1000;
+  hx.clearRect(0, 0, B, H);
+  w.nebel.forEach((farbe, i) => {
+    const x = B*(i ? .85 : .15) + Math.sin(zeit*.1 + i*3)*B*.12, y = H*(i ? .78 : .2) + Math.cos(zeit*.08 + i)*H*.08, r = Math.max(B, H)*.6;
+    const v = hx.createRadialGradient(x, y, 0, x, y, r);
+    v.addColorStop(0, farbe + "aa"); v.addColorStop(1, farbe + "00");
+    hx.fillStyle = v; hx.fillRect(0, 0, B, H);
+  });
+  if (w.art === "aurora") ["#3dffb0", "#57c7ff", "#a678ff"].forEach((farbe, i) => {   // wehende Polarlichter
+    const v = hx.createLinearGradient(0, H*(.02 + i*.08), 0, H*(.5 + i*.08));
+    v.addColorStop(0, farbe + "00"); v.addColorStop(.35, farbe + "48"); v.addColorStop(1, farbe + "00");
+    hx.fillStyle = v; hx.beginPath(); hx.moveTo(0, H);
+    for (let x = 0; x <= B + 40; x += 40) hx.lineTo(x, H*(.06 + i*.08) + Math.sin(x/130 + zeit*(.25 + i*.08) + i*2)*H*.06);
+    hx.lineTo(B, H); hx.fill();
+  });
+  if (w.art === "sunset") {
+    const y = H*.86, r = Math.min(B, H)*.3, v = hx.createLinearGradient(0, y - r, 0, y + r);
+    v.addColorStop(0, "#ffd27a99"); v.addColorStop(1, "#ff5f7e22");
+    hx.fillStyle = v; hx.beginPath(); hx.arc(B/2, y + Math.sin(zeit*.2)*5, r, 0, 7); hx.fill();
+  }
+  if (w.art === "neon") {   // Gitter, das auf den Betrachter zuläuft
+    hx.strokeStyle = "#ff4fd855"; hx.lineWidth = 1; hx.beginPath();
+    const h0 = H*.72;
+    for (let i = -8; i <= 8; i++) { hx.moveTo(B/2 + i*14, h0); hx.lineTo(B/2 + i*B*.16, H); }
+    for (let i = 0; i < 9; i++) { const p = ((i + zeit*.4) % 9)/9, y = h0 + p*p*(H - h0); hx.moveTo(0, y); hx.lineTo(B, y); }
+    hx.stroke();
+  }
+  if (w.art === "midnight") {
+    const r = Math.min(B, H)*.055, x = B*.9, y = H*.93;
+    hx.fillStyle = "#dfe5ff55"; hx.beginPath(); hx.arc(x, y, r, 0, 7); hx.fill();
+  }
+  sterne.forEach((s, n) => {
+    let x = s.x, y = s.y, r = s.r, a = .25 + .45*Math.abs(Math.sin(zeit*s.v + s.p));
+    if (w.art === "ocean") { y = ((s.y - zeit*s.v*30) % H + H) % H; x += Math.sin(zeit + s.p)*8; r *= 1.8; }
+    else if (w.art === "dream") { if (n % 3) return; x += Math.sin(zeit*s.v + s.p)*22; y += Math.cos(zeit*s.v + s.p)*18; r *= 9; a *= .28; }
+    else if (w.art === "sunset") { x = (s.x + zeit*s.v*14) % B; }
+    else if (w.art === "neon") { if (y > H*.7) return; }
+    hx.globalAlpha = a; hx.fillStyle = w.farbe;
+    hx.beginPath(); hx.arc(x, y, r, 0, 7); hx.fill();
+  });
+  hx.globalAlpha = 1;
+}
+function bild(t) {
+  requestAnimationFrame(bild);
+  const dt = Math.min(3, (t - zuletzt)/16.7 || 1); zuletzt = t;
+  // Der Hintergrund braucht nur 30 Bilder pro Sekunde, das spart Akku
+  if (!letztesBild || (t - letztesBild > 32 && !ruhig.matches)) { letztesBild = t; hintergrund(t); }
+  fx.clearRect(0, 0, B, H);
+  teilchen = teilchen.filter(p => p.leben > 0);
+  teilchen.forEach(p => {
+    p.x += p.vx*dt; p.y += p.vy*dt; p.vy += (p.form === 3 ? -.04 : .14)*dt; p.vx *= .97; p.leben -= .025*dt; p.dreh += .08*dt;
+    fx.save(); fx.translate(p.x, p.y); fx.rotate(p.dreh);
+    fx.globalAlpha = Math.max(0, p.leben); fx.fillStyle = p.farbe;
+    malForm(fx, p.form, p.r*(.4 + p.leben/2)); fx.restore();
+  });
+}
+
+/* ===== F. KLANG: warm und weich, alles im Browser erzeugt ===== */
+let ac, busE, busM, hall, musikUhr, naechsterAkkord = 0, akkordNr = 0, rauschPuffer;
+const hz = halbton => 220 * Math.pow(2, (halbton + WELTEN[stufe()].ton)/12);
+function klangAufbau(kontext) {
+  ac = kontext;
+  const summe = ac.createDynamicsCompressor();
+  const weich = ac.createBiquadFilter();          // nimmt allem die Schärfe
+  weich.type = "lowpass"; weich.frequency.value = 2600;
+  summe.connect(weich); weich.connect(ac.destination);
+  busE = ac.createGain(); busM = ac.createGain();
+  busE.connect(summe); busM.connect(summe);
+  // künstlicher Raumhall
+  const n = Math.floor(ac.sampleRate*2.4), puffer = ac.createBuffer(2, n, ac.sampleRate);
+  for (let k = 0; k < 2; k++) { const d = puffer.getChannelData(k); for (let i = 0; i < n; i++) d[i] = (Math.random()*2 - 1) * Math.pow(1 - i/n, 3); }
+  hall = ac.createConvolver(); hall.buffer = puffer;
+  const nass = ac.createGain(); nass.gain.value = .22;
+  hall.connect(nass); nass.connect(summe);
+  rauschPuffer = ac.createBuffer(1, ac.sampleRate*3, ac.sampleRate);
+  const d = rauschPuffer.getChannelData(0);
+  let letzt = 0;
+  for (let i = 0; i < d.length; i++) { letzt = (letzt + .04*(Math.random()*2 - 1))/1.04; d[i] = letzt*3; }
+  lautstaerke();
+}
+function tonStart() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC || !profil.ton) return;
+  if (!ac) { klangAufbau(new AC()); musikUhr = setInterval(musik, 500); }
+  if (ac.state !== "running" && !document.hidden) ac.resume();
+}
+function lautstaerke() {
+  if (!ac) return;
+  busE.gain.setTargetAtTime(profil.ton ? profil.effekte : 0, ac.currentTime, .02);
+  busM.gain.setTargetAtTime(profil.ton ? profil.musik*.8 : 0, ac.currentTime, .1);
+}
+// Ein weicher Ton: sanfter Einsatz, langes Ausklingen
+function klang(f, wann, dauer, laut, {art="sine", ein=.025, ziel=busE, raum=true, ende=0, filter=1400} = {}) {
+  const t = ac.currentTime + wann, o = ac.createOscillator(), tp = ac.createBiquadFilter(), v = ac.createGain();
+  o.type = art; o.frequency.setValueAtTime(f, t);
+  if (ende) o.frequency.exponentialRampToValueAtTime(ende, t + dauer);
+  tp.type = "lowpass"; tp.frequency.value = filter;
+  v.gain.setValueAtTime(0, t);
+  v.gain.linearRampToValueAtTime(laut, t + ein);
+  v.gain.exponentialRampToValueAtTime(.0001, t + dauer);
+  o.connect(tp); tp.connect(v); v.connect(ziel);
+  if (raum && ziel === busE) v.connect(hall);
+  o.start(t); o.stop(t + dauer + .05);
+}
+// Leises Rauschen für Wischen und Wellen
+function hauch(wann, dauer, laut, von, nach, ziel = busE) {
+  const t = ac.currentTime + wann, q = ac.createBufferSource(), tp = ac.createBiquadFilter(), v = ac.createGain();
+  q.buffer = rauschPuffer;
+  tp.type = "lowpass"; tp.frequency.setValueAtTime(von, t); tp.frequency.exponentialRampToValueAtTime(nach, t + dauer);
+  v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(laut, t + dauer*.35); v.gain.linearRampToValueAtTime(0, t + dauer);
+  q.connect(tp); tp.connect(v); v.connect(ziel);
+  q.start(t); q.stop(t + dauer);
+}
+const akkordKlang = (toene, abstand, dauer, laut, ein = .05) => toene.forEach((n, i) => klang(hz(n), i*abstand, dauer, laut, {art:"triangle", ein, filter:1100}));
+function ton(art, a = 1, b = 1) {
+  if (!ac || !profil.ton || !profil.effekte) return;
+  if (art === "klick") klang(hz(0), 0, .09, .09, {ein:.008, raum:false});
+  else if (art === "heben") klang(hz(-5), 0, .14, .13, {ende:hz(2), raum:false});
+  else if (art === "setzen") { klang(hz(-12), 0, .2, .34, {ende:hz(-19), ein:.008, raum:false}); hauch(0, .09, .12, 900, 300); }
+  else if (art === "linie") { akkordKlang([0,4,7].concat(a > 1 ? [11] : [], a > 2 ? [14] : []), .045, .9, .12); hauch(0, .6, .2, 300, 1500);
+    if (b > 1) { akkordKlang([0,4,7,11].map(n => n + [2,4,5,7,9,12][Math.min(b-2, 5)]), .07, 1.1, .1); klang(hz(-24), .05, .8, .25, {ein:.04}); } }
+  else if (art === "blitz") { hauch(0, .45, .4, 2200, 200); klang(hz(-5), 0, .4, .2, {ende:hz(-24)}); }
+  else if (art === "bombe") { klang(110, 0, .55, .45, {ende:38}); hauch(0, .5, .35, 700, 80); }
+  else if (art === "nova") { hauch(0, 1.6, .35, 120, 1800); akkordKlang([-12,-5,0,4,7,11], .09, 2, .11, .25); }
+  else if (art === "rekord") { akkordKlang([0,4,7,12], .16, 1.4, .13); akkordKlang([-12,-5], 0, 2, .12, .2); }
+  else if (art === "erfolg") akkordKlang([0,7], .11, .8, .1);
+  else if (art === "joker") hauch(0, .4, .3, 200, 1400);
+  else if (art === "zurueck") { hauch(0, .35, .25, 1400, 200); klang(hz(2), 0, .3, .12, {ende:hz(-10)}); }
+  else if (art === "nein") klang(hz(-17), 0, .18, .2, {ende:hz(-19), raum:false});
+  else if (art === "ende") akkordKlang([4,0,-3,-8], .25, 1.6, .12, .1);
+}
+// Ambient: lange, langsame Flächen und ein leises Meeresrauschen, keine Melodie
+function musik() {
+  if (!ac || ac.state !== "running" || !profil.ton || !profil.musik) return;
+  if (ac.currentTime < naechsterAkkord - 1) return;
+  const akkord = [[-12,0,4,7,11],[-15,-3,0,4,7],[-19,-3,0,4,9],[-17,-5,0,2,7]][akkordNr++ % 4];
+  akkord.forEach((n, i) => [-4, 4].forEach(cent => klang(hz(n) * Math.pow(2, cent/1200), 0, 11, i ? .028 : .06, {art:i ? "triangle" : "sine", ein:3.5, ziel:busM, filter:700})));
+  hauch(1, 7, .09, 200, 450, busM);
+  naechsterAkkord = ac.currentTime + 8;
+}
+document.addEventListener("visibilitychange", () => { if (ac) document.hidden ? ac.suspend() : profil.ton && ac.resume(); if (document.hidden) abbrechen(); });
+function stummZeigen() {
+  $("mStumm").innerHTML = '<svg class="ic" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/>' + (profil.ton ? '<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/>' : '<path d="m16 9 6 6m0-6-6 6"/>') + "</svg>";
+  $("mStumm").setAttribute("aria-pressed", !profil.ton);
+}
+function tonUmschalten() {
+  profil.ton = !profil.ton;
+  if (profil.ton) tonStart();
+  lautstaerke(); stummZeigen(); schreiben("blocknova-profil", profil);
+}
+
+/* ===== G. MENÜS ===== */
+let letzterFokus;
+const LOGO = '<div class="logo"><svg class="prisma" aria-hidden="true"><use href="#prisma"/></svg><span class="wort">PRISMORA</span></div>';
+function hauptmenue() {
+  oeffnen(LOGO + '<div class="stapel"><button class="knopf haupt" data-tu="zu">' + (g.zuege ? "Weiterspielen" : "Spielen") + '</button>' +
+    '<div class="wahl"><button class="knopf" data-seite="ziele">Ziele</button><button class="knopf" data-seite="themes">Themes</button><button class="knopf" data-seite="stat">Statistik</button><button class="knopf" data-seite="einst">Einstellungen</button></div>' +
+    (g.zuege ? '<button class="knopf" data-seite="neu">Neue Runde</button>' : "") + "</div><p class='credit'>Created by <b>Sebri</b></p>");
+  $("fenster").lastElementChild.remove();
+}
+function oeffnen(html) {
+  if ($("decke").hidden) letzterFokus = document.activeElement;
+  $("fenster").innerHTML = html + '<div class="mitte"><button class="knopf" data-tu="menue">Zurück zum Menü</button></div>';
+  $("decke").hidden = false;
+  $("fenster").scrollTop = 0;
+  $("fenster").querySelector("button,input").focus({preventScroll:true});
+}
+function schliessen() { if (!$("decke").hidden) { $("decke").hidden = true; letzterFokus?.focus?.({preventScroll:true}); } }
+const zeile = (links, rechts, fertig) => `<div class="zeile${fertig ? " fertig" : ""}"><div>${links}</div><b>${rechts}</b></div>`;
+function menueZiele() {
+  neuerTag();
+  oeffnen("<h2>Ziele</h2><p>Sternenstaub: <b>" + profil.staub + "</b> ✨</p><h3>Heute</h3>" +
+    profil.tag.aufgaben.map(a => zeile(a.text + "<small>+" + a.lohn + " Sternenstaub</small>", a.fertig ? "✓" : Math.min(a.stand, a.ziel) + "/" + a.ziel, a.fertig)).join("") +
+    "<h3>Erfolge " + profil.erfolge.length + "/" + ERFOLGE.length + "</h3>" +
+    ERFOLGE.map(([id, name, text, wert, ziel]) => { const ok = profil.erfolge.includes(id); return zeile(name + "<small>" + text + "</small>", ok ? "✓" : Math.min(wert(profil), ziel) + "/" + ziel, ok); }).join(""));
+}
+function menueStil() {
+  const knopf = (i, name, farbe) => `<button class="knopf${profil.welt === i ? " an" : ""}" data-welt="${i}" aria-pressed="${profil.welt === i}"><span class="farbprobe" style="background:${farbe}"></span>${name}</button>`;
+  oeffnen("<h2>Themes</h2><div class='wahl'>" + knopf(-1, "Automatisch", "conic-gradient(#3dffb0,#4fd6ff,#ffa066,#ff4fd8,#3dffb0)") +
+    WELTEN.map((w, i) => knopf(i, w.name, `linear-gradient(135deg,${w.nebel[0]},${w.farbe})`)).join("") +
+    "</div><p>Automatisch wechselt alle 4 Linien.</p><h3>Blöcke</h3><p>Freischalten mit Sternenstaub. Du hast " + profil.staub + ".</p><div class='wahl'>" +
+    SKINS.map(([id, name, ab]) => `<button class="knopf${profil.skin === id ? " an" : ""}" data-skin="${id}" ${profil.staub < ab ? "disabled" : ""}>${name}${profil.staub < ab ? " · ab " + ab : ""}</button>`).join("") + "</div>");
+}
+function menueStat() {
+  oeffnen("<h2>Statistik</h2>" + [["Höchster Punktestand", profil.best], ["Tagesrekord", profil.tag.rekord], ["Beste Combo", profil.combo], ["Meiste Linien in einem Zug", profil.mehrfach],
+    ["Beendete Runden", profil.runden], ["Linien insgesamt", profil.linien], ["Gesetzte Blockfelder", profil.blocks], ["Novas", profil.novas], ["Punkte in beendeten Runden", profil.gesamt]]
+    .map(([a, b]) => zeile(a, zahl(b))).join(""));
+}
+function menueTon() {
+  oeffnen(`<h2>Einstellungen</h2>
+    <label class="zeile">Ton<input type="checkbox" id="rTon" ${profil.ton ? "checked" : ""}></label>
+    <label class="zeile">Musik<input type="range" id="rMusik" min="0" max="1" step="0.05" value="${profil.musik}"></label>
+    <label class="zeile">Effekte<input type="range" id="rEffekte" min="0" max="1" step="0.05" value="${profil.effekte}"></label>
+    ${navigator.vibrate ? `<label class="zeile">Vibration<input type="checkbox" id="rVib" ${profil.vibration ? "checked" : ""}></label>` : ""}
+    <h3>So spielst du</h3>
+    <p>Zieh eine Form aufs Feld. Oder tippe sie an und dann das Feld. Am Handy tippst du zweimal: erst Vorschau, dann setzen.</p>
+    <p>Punkte: 10 pro Feld. 1 Linie 100, 2 Linien 300, 3 Linien 600, 4 Linien 1000. Combos vervielfachen die Linienpunkte bis ×5.5. Extra: Kreuz 200, einfarbige Linie 200, leeres Feld 2000.</p>
+    <p>Volle Reihen und Spalten verschwinden. Räumst du spätestens jeden dritten Zug etwas, wächst die Combo.</p>
+    <p>⚡ räumt eine Reihe. 💣 räumt 3×3 Felder. 💎 gibt 300 Bonuspunkte. 🌈 passt zu jeder Farbe.</p>
+    <p>Im Tresor parkst du eine Form. Joker bringt drei neue. Zurück nimmt einmal pro Runde den letzten Zug zurück. Ist die Nova-Leiste voll, räumt sie bis zu 14 Felder.</p>`);
+}
+function gameOver() {
+  ton("ende");
+  const rekord = g.punkte > g.startBest && g.punkte > 0;
+  oeffnen(LOGO + "<h2>Spiel vorbei</h2><span class='gross'>" + zahl(g.punkte) + "</span><p style='text-align:center'>" + (rekord ? "✨ Neuer persönlicher Rekord!" : "Rekord: " + zahl(profil.best)) + "</p>" +
+    zeile("Linien", g.linien) + zeile("Beste Combo", g.besteCombo) + zeile("Gesetzte Felder", g.blocks) + zeile("Novas", g.novas));
+  $("fenster").lastElementChild.innerHTML = '<button class="knopf haupt" data-tu="nochmal">Nochmal spielen</button>' +
+    (g.sprung > 0 && g.vorher ? '<button class="knopf" data-tu="sprung">Letzten Zug zurücknehmen</button>' : "");
+  $("fenster").querySelector("button").focus();
+  if (rekord) feuerwerk(8);
+}
+function abschliessen() {   // Runde in die Statistik übernehmen
+  if (g.zuege && !g.gezaehlt) { profil.runden++; profil.gesamt += g.punkte; g.gezaehlt = true; }
+  neueRunde();
+}
+$("decke").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) { if (e.target === $("decke") && !g.aus) schliessen(); return; }
+  ton("klick");
+  if (b.dataset.tu === "zu") schliessen();
+  if (b.dataset.tu === "menue") hauptmenue();
+  const seite = {ziele:menueZiele, themes:menueStil, stat:menueStat, einst:menueTon, neu:neustartFragen}[b.dataset.seite];
+  if (seite) seite();
+  if (b.dataset.tu === "nochmal") abschliessen();
+  if (b.dataset.tu === "ja") abschliessen();
+  if (b.dataset.tu === "sprung") { g.aus = false; zeitsprung(); }
+  if (b.dataset.skin) { profil.skin = b.dataset.skin; anzeigen(); speichern(); menueStil(); }
+  if (b.dataset.welt) { profil.welt = Number(b.dataset.welt); anzeigen(); speichern(); menueStil(); }
+});
+$("decke").addEventListener("input", e => {
+  if (e.target.id === "rMusik") profil.musik = Number(e.target.value);
+  if (e.target.id === "rEffekte") profil.effekte = Number(e.target.value);
+  if (e.target.id === "rTon" && e.target.checked !== profil.ton) tonUmschalten();
+  if (e.target.id === "rVib") { profil.vibration = e.target.checked; vibrieren(20); }
+  lautstaerke(); schreiben("blocknova-profil", profil);
+});
+$("decke").addEventListener("change", e => { if (e.target.id === "rEffekte") ton("erfolg"); });
+function neustartFragen() {
+  oeffnen("<h2>Neue Runde?</h2><p style='text-align:center'>Deine Runde mit " + zahl(g.punkte) + " Punkten wird beendet.</p>");
+  $("fenster").lastElementChild.innerHTML = '<button class="knopf haupt" data-tu="ja">Neu starten</button><button class="knopf" data-tu="zu">Weiterspielen</button>';
+}
+addEventListener("keydown", e => { if (e.key === "Escape" && !g.aus) { schliessen(); wahl = null; zeichneFormen(); vorschauWeg(); } });
+
+/* ===== H. STEUERUNG: Antippen und Ziehen ===== */
+let zeiger = "mouse", merkeZelle = null;   // merkeZelle: erster Tipp am Handy
+addEventListener("pointerdown", e => zeiger = e.pointerType, true);
+for (let k = 0; k < 64; k++) {
+  const el = document.createElement("button"), z = Math.floor(k/8), s = k%8;
+  el.className = "zelle";
+  el.style.setProperty("--d", z + s);
+  el.addEventListener("click", e => {
+    if (zug || wahl === null) return setzen(z, s);
+    // Am Handy zuerst nur Vorschau, so wird nichts aus Versehen gesetzt
+    if (zeiger !== "mouse" && e.detail && merkeZelle !== wahl + ":" + k && passt(teilAn(wahl), z, s)) {
+      merkeZelle = wahl + ":" + k; vorschau(teilAn(wahl), z, s); ton("klick");
+      return sag("Nochmal auf dasselbe Feld tippen zum Setzen.");
+    }
+    vorschauWeg(); setzen(z, s);
+  });
+  el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse" && !zug && wahl !== null) vorschau(teilAn(wahl), z, s); });
+  el.addEventListener("focus", () => { if (zeiger === "mouse" && !zug && wahl !== null) vorschau(teilAn(wahl), z, s); });
+  feldEl.appendChild(el);
+}
+feldEl.addEventListener("pointerleave", e => { if (!zug && e.pointerType === "mouse") vorschauWeg(); });
+
+["0","1","2","t"].forEach((id, n) => {
+  const el = document.createElement("button"), platz = id === "t" ? "t" : n;
+  el.className = "platz";
+  if (id === "t") el.id = "tresor";
+  el.setAttribute("aria-label", id === "t" ? "Tresor" : "Form " + (n+1));
+  $("unten").appendChild(el);
+  el.addEventListener("pointerdown", e => {
+    if (g.aus || !e.isPrimary || zug || !teilAn(platz)) return;
+    el.setPointerCapture(e.pointerId);
+    zug = {platz, el, x:e.clientX, y:e.clientY, aktiv:false, ziel:null, id:e.pointerId};
+  });
+  el.addEventListener("pointermove", ziehen);
+  el.addEventListener("pointerup", loslassen);
+  el.addEventListener("pointercancel", abbrechen);
+  el.addEventListener("lostpointercapture", e => { if (zug && zug.el === el && zug.id === e.pointerId) abbrechen(); });
+  // Antippen läuft über pointerup (sofort). click bleibt für Tastatur und leere Plätze.
+  el.addEventListener("click", e => { if (!e.detail || !el.hatteForm) tippen(platz); });
+  el.addEventListener("pointerdown", () => el.hatteForm = !!teilAn(platz), true);
+});
+// Sucht den passenden Platz, auf Wunsch mit etwas "Magnet" zum Nachbarfeld
+function tippen(platz) {
+  if (g.aus) return;
+  if (platz === "t" && wahl !== null && wahl !== "t") return parken(wahl);
+  if (!teilAn(platz)) return sag("Tresor: Wähle zuerst eine Form, dann tippe hier.");
+  wahl = wahl === platz ? null : platz;
+  merkeZelle = null; vorschauWeg(); ton("klick"); zeichneFormen();
+}
+function einrastZiel(teil, fz, fs) {
+  let beste = null, abstand = .75;
+  for (let z = Math.round(fz) - 1; z <= Math.round(fz) + 1; z++)
+    for (let s = Math.round(fs) - 1; s <= Math.round(fs) + 1; s++) {
+      const d = Math.hypot(z - fz, s - fs);
+      if (d < abstand && passt(teil, z, s)) { beste = [z, s]; abstand = d; }
+    }
+  return beste;
+}
+function ziehen(e) {
+  if (!zug || e.pointerId !== zug.id) return;
+  const teil = teilAn(zug.platz);
+  if (!teil) return abbrechen();
+  if (!zug.aktiv) {
+    if (Math.hypot(e.clientX - zug.x, e.clientY - zug.y) < 6) return;
+    zug.aktiv = true; wahl = null; merkeZelle = null; vorschauWeg(); zeichneFormen();
+    zug.el.classList.add("zieht");
+    const a = feldEl.children[0].getBoundingClientRect();
+    zug.null0 = a;
+    zug.schritt = feldEl.children[1].getBoundingClientRect().left - a.left;
+    zug.bild = formBild(teil, a.width);
+    $("zug").textContent = ""; $("zug").appendChild(zug.bild); $("zug").hidden = false;
+    zug.breit = zug.bild.offsetWidth; zug.hoch = zug.bild.offsetHeight;
+    ton("heben"); vibrieren(6);
+  }
+  // Am Finger schwebt die Form darüber, an der Maus sitzt sie mittig
+  const x = e.clientX - zug.breit/2;
+  const y = e.pointerType === "mouse" ? e.clientY - zug.hoch/2 : e.clientY - zug.hoch - 44;
+  $("zug").style.transform = `translate3d(${x}px,${y}px,0)`;
+  const t = $("tresor").getBoundingClientRect();
+  zug.parken = e.clientX >= t.left && e.clientX <= t.right && e.clientY >= t.top + t.height*.5 && e.clientY <= t.bottom + 30;   // nur die untere Hälfte parkt
+  zug.ziel = zug.parken ? null : einrastZiel(teil, (y - zug.null0.top)/zug.schritt, (x - zug.null0.left)/zug.schritt);
+  if (zug.ziel) vorschau(teil, ...zug.ziel); else vorschauWeg();
+}
+function abbrechen() {
+  if (!zug) return;
+  zug.el.classList.remove("zieht");
+  $("zug").hidden = true; zug = null; vorschauWeg();
+}
+function loslassen(e) {
+  if (!zug || e.pointerId !== zug.id) return;
+  const z = zug;
+  abbrechen();
+  if (!z.aktiv) return tippen(z.platz);
+  if (z.parken) parken(z.platz);
+  else if (z.ziel) setzen(z.ziel[0], z.ziel[1], z.platz);
+}
+
+/* ===== I. START ===== */
+$("wuerfeln").addEventListener("click", joker);
+$("zurueck").addEventListener("click", zeitsprung);
+$("mMenue").addEventListener("click", hauptmenue);
+$("mStumm").addEventListener("click", tonUmschalten);
+document.addEventListener("contextmenu", e => e.preventDefault());
+stummZeigen();
+// iPhones erlauben Ton erst nach einer Berührung
+addEventListener("pointerup", tonStart, true);
+addEventListener("pointerdown", tonStart, true);
+addEventListener("keydown", tonStart, true);
+
+groesse();
+neuerTag();
+const alt = lesen("blocknova-runde", null);
+if (alt && alt.feld && alt.tray) {   // angefangene Runde fortsetzen
+  g = alt; anzeigePunkte = g.punkte;
+  zeichnen(false); sag("Willkommen zurück, deine Runde läuft weiter.");
+  if (g.aus) gameOver();
+  else if (g.energie >= 100) nova();
+} else neueRunde();
+if (!g.aus) hauptmenue();
+requestAnimationFrame(bild);
+</script>
